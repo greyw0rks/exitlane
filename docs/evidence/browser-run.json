@@ -1,0 +1,12 @@
+{
+  "environment": "Two local Anvil chains with an Omni relay fixture",
+  "scenario": "Stop loss",
+  "orderId": 1,
+  "wethIn": "0.5",
+  "triggerPriceUsdc": "3050",
+  "originTx": "0x9154cfaafc42d3eba4e38559fcb5151581e4332b9d82339a913565557cfcc91d",
+  "reactiveTx": "0xe35d1be34294820687cddffaeba2e48dbe8a26b7365e7df48143e840e5e0ff57",
+  "callbackTx": "0xd1e2d0f4f8a2ad14860b64df89c14c0f6ecb4e22ed004933b4d7c202bf7a3caa",
+  "status": "Settled and claimed via the browser wallet",
+  "timing": "Public testnet latency unmeasured"
+}

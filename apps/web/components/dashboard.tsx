@@ -2,7 +2,7 @@
 
 import { ArrowDownToLine, ArrowRight, ArrowUpRight, CircleHelp, LockKeyhole, Plus, Shield, ShieldCheck, Target, Wallet } from "lucide-react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { useState } from "react";
 import { formatUnits } from "viem";
 import { useLane, type Lane, type Position } from "@/hooks/use-lane";
@@ -45,7 +45,6 @@ export function OrderTicket({ lane, onThresholds }: { lane: Lane; onThresholds?:
     && stopPrice < priceRaw && (!takePrice || takePrice > priceRaw));
   const enough = (lane.account.data?.available ?? 0n) >= quantity;
   const [reviewed, setReviewed] = useState(false);
-  const reduceMotion = useReducedMotion();
 
   function updateTrigger(type: "stop" | "take", value: string) {
     if (type === "stop") setStop(value);
@@ -76,7 +75,7 @@ export function OrderTicket({ lane, onThresholds }: { lane: Lane; onThresholds?:
       <div className="ticket-summary"><span>Minimum received</span><strong>{minimum ? token(minimum, 6, 2) + " USDC" : "—"}</strong></div>
       {!valid && <p className="inline-warning">{price ? "Enter a quantity and place each trigger on the correct side of the pool price." : "Waiting for the pool price."}</p>}
       {!preview && lane.connected && valid && !enough && <p className="inline-warning">Deposit enough WETH into the vault to arm this order.</p>}
-      <motion.button whileTap={reduceMotion ? undefined : { scale: 0.985 }} type="submit" className="button primary wide"
+      <motion.button whileTap={{ scale: 0.985 }} type="submit" className="button primary wide"
         disabled={!valid || Boolean(lane.pending) || (!preview && (!lane.connected || !enough))}>
         <ShieldCheck size={17} />{preview ? "Preview protection" : lane.pending || "Arm protection"}<ArrowRight className="button-end" size={17} />
       </motion.button>

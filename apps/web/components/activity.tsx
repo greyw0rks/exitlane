@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQueries, useQuery } from "@tanstack/react-query";
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Check, Clock3, FlaskConical, Radio, Timer } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -66,6 +66,14 @@ async function getTrace(hash: Hash) {
   return { origin, originAt, callback, callbackAt, reaction, delivery, traceWarning, orderResults };
 }
 
+function traceOptions(hash: Hash) {
+  return queryOptions({
+    queryKey: ["executions", hash],
+    queryFn: () => getTrace(hash),
+    refetchInterval: (query) => query.state.data?.callback && query.state.data?.reaction ? false : 5_000,
+  });
+}
+
 export function ExecutionMonitor() {
   return <Suspense fallback={<p className="notice">Loading execution monitor…</p>}><ExecutionContent /></Suspense>;
 }
@@ -89,11 +97,7 @@ function ExecutionContent() {
       return logs.reverse().slice(0, 18);
     },
   });
-  const trace = useQuery({
-    queryKey: ["executions", selected], enabled: Boolean(contracts && isHash(selected)),
-    refetchInterval: (query) => query.state.data?.callback && query.state.data?.reaction ? false : 5_000,
-    queryFn: () => getTrace(selected as Hash),
-  });
+  const trace = useQuery({ ...traceOptions(selected as Hash), enabled: Boolean(contracts && isHash(selected)) });
   const data = trace.data;
   const callbackTx = data?.callback?.transactionHash ?? data?.delivery?.hash;
   const settled = Number(data?.callback?.args.settled ?? 0n);
@@ -119,7 +123,7 @@ function ExecutionContent() {
     </section>
     <section className="panel trace-panel">
       <div className="section-head"><div><h2>Event to settlement</h2><p>{data ? usd(Number(data.origin.args.price) / 1e6) + " at the origin swap" : "Inspect an origin transaction to see its trace."}</p></div>
-        {endToEnd !== undefined && <span className="mode-label"><Timer size={15} />{endToEnd} s · block time</span>}</div>
+      {!isLocal && endToEnd !== undefined && <span className="mode-label"><Timer size={15} />{endToEnd} s · block time</span>}</div>
       <div className="stages">{stages.map(({ name, network, hash, timestamp, explorer, icon: Icon }) =>
         <div key={name} className="stage"><span className={"stage-icon" + (hash ? " complete" : "")}><Icon size={18} /></span>
           <div><h3>{name}</h3><p>{network}</p>
@@ -153,11 +157,9 @@ export function LatencyLab() {
   const [origin, setOrigin] = useState<Hash>();
   const [attempts, setAttempts] = useState<{ hash: Hash; scenario: "drop" | "rally" }[]>([]);
   const parsed = atomic(amount, scenario === "drop" ? 18 : 6);
-  const result = useQuery({
-    queryKey: ["lab", origin], enabled: Boolean(origin && contracts), queryFn: () => getTrace(origin!),
-    refetchInterval: (query) => query.state.data?.callback && query.state.data?.reaction ? false : 4_000,
-  });
-  const data = result.data;
+  const traces = useQueries({ queries: attempts.map(({ hash }) => traceOptions(hash)) });
+  const result = traces[0];
+  const data = result?.data;
   const detection = data?.reaction ? data.reaction.timestamp - data.originAt : undefined;
   const callback = data?.callbackAt !== undefined && data.reaction ? data.callbackAt - data.reaction.timestamp : undefined;
   const loop = data?.callbackAt === undefined ? undefined : data.callbackAt - data.originAt;
@@ -186,20 +188,28 @@ export function LatencyLab() {
         <TransactionStatus lane={lane} />
       </section>
       <section className="panel vault-panel">
-        <div className="panel-title"><div className="title-icon"><Timer size={18} /></div><div><h2>Loop timing</h2><p>Measured from whole-second chain timestamps.</p></div></div>
+        <div className="panel-title"><div className="title-icon"><Timer size={18} /></div><div><h2>Loop timing</h2><p>{isLocal ? "Timing is disabled in the local simulation." : "Measured from whole-second chain timestamps."}</p></div></div>
         <dl className="vault-balances">
           {[["Origin to Lasna", detection], ["Lasna to callback", callback], ["End to end", loop]].map(([label, value]) =>
-            <div key={String(label)}><dt>{label}</dt><dd>{typeof value === "number" ? value + " s" : "—"}</dd></div>)}
+            <div key={String(label)}><dt>{label}</dt><dd>{!isLocal && typeof value === "number" ? value + " s" : "—"}</dd></div>)}
         </dl>
         {origin && <Link className="button secondary" href={"/activity?origin=" + origin}>Open execution trace <ArrowRight size={16} /></Link>}
         {data?.callback && <p className="notice">{String(data.callback.args.settled)} orders settled.</p>}
-        {result.isError && <p className="notice error" role="alert">{result.error.message}</p>}
+        {result?.isError && <p className="notice error" role="alert">{result.error.message}</p>}
       </section>
     </div>
     <section className="panel positions">
       <div className="section-head"><div><h2>Scenarios in this session</h2><p>Review each swap and its destination result.</p></div></div>
-      {attempts.length ? <div className="table-scroll"><table><thead><tr><th>Scenario</th><th>Origin transaction</th></tr></thead><tbody>{attempts.map(({ hash, scenario }) =>
-        <tr key={hash}><td>{scenario === "drop" ? "Price drop" : "Price rally"}</td><td><Link className="hash-link" href={"/activity?origin=" + hash}>{shortHash(hash)} <ArrowUpRight size={13} /></Link></td></tr>)}</tbody></table></div>
+      {attempts.length ? <div className="table-scroll"><table><thead><tr><th>Scenario</th><th>Origin transaction</th><th>Settlement</th><th>End to end</th></tr></thead><tbody>{attempts.map(({ hash, scenario }, index) => {
+        const trace = traces[index];
+        const result = trace?.data;
+        const outcome = result?.callback?.args;
+        const elapsed = result?.callbackAt === undefined ? undefined : result.callbackAt - result.originAt;
+        const status = outcome ? outcome.outcome === 2 ? "Stale signal" : String(outcome.settled) + " settled" : result?.delivery?.error ? "Delivery failed" : trace?.isError ? "Trace unavailable" : "Awaiting callback";
+        return <tr key={hash}><td>{scenario === "drop" ? "Price drop" : "Price rally"}</td>
+          <td><Link className="hash-link" href={"/activity?origin=" + hash}>{shortHash(hash)} <ArrowUpRight size={13} /></Link></td>
+          <td>{status}</td><td className="mono">{!isLocal && elapsed !== undefined ? elapsed + " s" : "—"}</td></tr>;
+      })}</tbody></table></div>
         : <div className="empty"><Timer size={22} /><strong>No scenarios run yet</strong><p>Run a price drop or rally to start a trace.</p></div>}
     </section>
   </>;

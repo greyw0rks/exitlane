@@ -48,6 +48,8 @@ h1, h2, h3, p { margin: 0; }
 .mode-label i { width: 6px; height: 6px; background: var(--lime); border-radius: 50%; }
 .wallet-button { display: flex; align-items: center; gap: 7px; min-height: 37px; padding: 0 11px; border: 1px solid #333b46; border-radius: 6px; color: var(--ink); font-weight: 620; background: var(--lift); white-space: nowrap; }
 .wallet-button:hover { background: #252b33; }
+.wallet-control { position: relative; }
+.wallet-notice { position: absolute; width: min(285px, 82vw); right: 0; top: 100%; z-index: 5; }
 .main-content { max-width: 1550px; margin: auto; padding: 25px 30px 27px; }
 .view-head { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 21px; }
 .view-head h1 { font-size: 33px; line-height: 1.12; letter-spacing: -.04em; font-weight: 650; }
@@ -201,4 +203,5 @@ tr:hover td { background: #15191e; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+  .button { transform: none !important; }
 }

@@ -8,6 +8,7 @@ Built for **Every Second Counts** in the Reactive Omni Buildathon.
 - [Setup and deployment](docs/SETUP.md)
 - [Security](docs/SECURITY.md)
 - [Benchmarks and evidence](docs/BENCHMARKS.md)
+- [48-second local demo](docs/evidence/exitlane-local-demo.mp4)
 
 ## Run the terminal
 

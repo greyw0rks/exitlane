@@ -19,3 +19,5 @@ The timers use whole-second block timestamps. Cross-chain clocks can disagree an
 `pnpm demo:local` exercises five stop losses and five take profits across two Anvil processes. The test fixture stands in for off-chain log observation and callback transport. Local receipts establish contract behavior. Timing is omitted from local evidence.
 
 The recorded Anvil run settled 10 of 10 orders. [Local transaction evidence](evidence/anvil-runs.json)
+
+A separate browser run exercised wallet connection, WETH minting and deposit, order creation, pool swap, callback tracing, and USDC withdrawal. The local stop-loss order converted 0.5 WETH into 1,508.16 USDC after an origin price move to 3,040.10 USDC/WETH. [Browser transaction hashes](evidence/browser-run.json) · [48-second local demo](evidence/exitlane-local-demo.mp4)
