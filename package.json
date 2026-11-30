@@ -1,0 +1,23 @@
+{
+  "name": "exitlane",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @exitlane/web dev",
+    "build": "pnpm --filter @exitlane/web build",
+    "typecheck": "pnpm --filter @exitlane/web typecheck && tsc --noEmit -p scripts",
+    "deploy:testnet": "tsx scripts/deploy.ts",
+    "demo:local": "tsx scripts/local-demo.ts",
+    "benchmark": "tsx scripts/benchmark.ts"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.4.0",
+    "viem": "^2.49.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}

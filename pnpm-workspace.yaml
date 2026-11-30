@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+allowBuilds:
+  esbuild: true
+  bufferutil: false
+  keccak: false
+  utf-8-validate: false
+packageExtensions:
+  '@coinbase/cdp-sdk@1.62.0':
+    dependencies:
+      '@x402/core': ^2.29.0
+      '@x402/evm': ^2.29.0
+      '@x402/svm': ^2.29.0

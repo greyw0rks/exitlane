@@ -1,0 +1,10 @@
+# Security model
+
+- The vault accepts exits only from its configured executor. The executor requires the official destination callback proxy and the expected Lasna reactor address. The reactor accepts logs only from the Omni system, for its configured pool and event type.
+- The order locks a specific amount owned by the creator. Settlement credits the same owner. A cancelled or expired order releases its reservation. The user can withdraw available WETH and claim settled USDC.
+- Signals are keyed by origin transaction hash and log index. The order also records its creation-time pool sequence. A callback can settle only an order created before the signal, at a matching observed and current trigger, with an acceptable output and an unexpired deadline. Signals over 120 seconds old are skipped.
+- ExitVault uses checks-effects-interactions and OpenZeppelin's reentrancy guard. State rolls back on a swap failure. The executor records failed orders and continues through the bounded batch of up to ten active orders. Later eligible pool swaps can retry an order.
+- A price trigger and a minimum output serve separate roles. For a large move the minimum can fail, including after the first settlement changes reserves. The resulting order stays armed. The UI applies its slippage buffer to the estimated quote at the lower configured trigger, with the recorded minimum fixed for the order's lifetime.
+- This prototype uses public mock minting and a controlled single pool. Anyone can move that pool or fill its shared active-order limit, which makes it unsuitable for assets with value. Pool swaps generate network fees even when a valid callback finds no eligible order. Production use would require a different price source, reserve management, and capacity controls.
+
+Check `debt(address)` and `reserves(address)` at the Lasna system and destination proxy for funding failures. Use `depositTo(address)` to clear debt and replenish reserves. Inspect callback lifecycle and revert data in Reactscan. An executed swap must have an `ExitSettled` event. [Reactive fee and funding model](https://dev.reactive.network/economy)
